@@ -1,0 +1,41 @@
+---
+interface Event {
+  title: string;
+  description?: string;
+  url?: string;
+  category?: string;
+  date?: string;
+  briefDate?: Date;
+  briefSlug?: string;
+}
+
+interface Props {
+  events: Event[];
+}
+
+const { events } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<ol class="relative ml-3 space-y-5 border-l border-ink-700 pl-5">
+  {events.map((e) => (
+    <li class="relative">
+      <span class="absolute -left-[27px] top-1.5 h-2.5 w-2.5 rounded-full border border-ink-600 bg-ink-900 ring-4 ring-ink-950"></span>
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-ink-300">
+        <time>{e.date || e.briefDate?.toISOString().slice(0, 10)}</time>
+        {e.category && <span class="pill-accent">{e.category}</span>}
+      </div>
+      <h3 class="mt-1 text-sm font-semibold text-ink-50">
+        {e.url
+          ? <a href={e.url} target="_blank" rel="noopener noreferrer" class="hover:text-accent">{e.title}</a>
+          : e.title}
+      </h3>
+      {e.description && <p class="mt-1 text-sm text-ink-200">{e.description}</p>}
+      {e.briefSlug && (
+        <a href={`${base}/brief/${e.briefSlug}`} class="mt-1 inline-block text-xs text-ink-400 hover:text-accent">
+          来源早报 →
+        </a>
+      )}
+    </li>
+  ))}
+</ol>

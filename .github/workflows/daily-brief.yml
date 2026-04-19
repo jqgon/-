@@ -1,0 +1,115 @@
+name: Daily Brief & Deploy
+
+on:
+  schedule:
+    # 北京时间 07:00 = UTC 23:00 (前一天)
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "astro.config.mjs"
+      - "tailwind.config.mjs"
+      - "package.json"
+      - ".github/workflows/daily-brief.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "daily-brief"
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      generated: ${{ steps.commit.outputs.generated }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Run RSS generator
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_MODEL: ${{ secrets.API_MODEL }}
+          WECHAT_APPID: ${{ secrets.WECHAT_APPID }}
+          WECHAT_SECRET: ${{ secrets.WECHAT_SECRET }}
+        run: python daily_brief.py
+
+      - name: Commit new brief
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/briefs/ history.db || true
+          if git diff --cached --quiet; then
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ 无新内容，跳过提交"
+          else
+            DATE=$(date -u -d "+8 hours" +%Y-%m-%d)
+            git commit -m "chore(brief): daily $DATE"
+            git push origin HEAD:${{ github.ref_name }}
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: [generate]
+    if: ${{ always() && (needs.generate.result == 'success' || needs.generate.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (latest)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Detect Pages base path
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Install npm deps
+        run: npm install --no-audit --no-fund
+
+      - name: Build site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

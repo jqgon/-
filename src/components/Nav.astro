@@ -1,0 +1,33 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const links = [
+  { href: `${base}/`, label: '今日' },
+  { href: `${base}/highlights/week`, label: '本周亮点' },
+  { href: `${base}/highlights/month`, label: '本月亮点' },
+  { href: `${base}/category`, label: '分类' },
+  { href: `${base}/archive`, label: '归档' },
+];
+const current = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<header class="sticky top-0 z-30 border-b border-ink-800/80 bg-ink-950/80 backdrop-blur">
+  <div class="container-wide flex items-center justify-between py-3">
+    <a href={`${base}/`} class="flex items-center gap-2 text-ink-50">
+      <span class="text-base font-semibold tracking-wide">RSS 早报</span>
+      <span class="hidden text-xs text-ink-300 sm:inline">汽车 · AI</span>
+    </a>
+    <nav class="flex items-center gap-1 text-sm">
+      {links.map((l) => {
+        const active = current === l.href.replace(/\/$/, '');
+        return (
+          <a
+            href={l.href}
+            class={`rounded-md px-2.5 py-1.5 transition ${active ? 'bg-ink-800 text-ink-50' : 'text-ink-200 hover:bg-ink-800/60 hover:text-ink-50'}`}
+          >
+            {l.label}
+          </a>
+        );
+      })}
+    </nav>
+  </div>
+</header>

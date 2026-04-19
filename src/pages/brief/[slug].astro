@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CategorySection from '../../components/CategorySection.astro';
+import HighlightItem from '../../components/HighlightItem.astro';
+import Timeline from '../../components/Timeline.astro';
+import { getAllBriefs, briefSlug, formatDateZh } from '../../lib/briefs';
+
+export async function getStaticPaths() {
+  const briefs = await getAllBriefs();
+  return briefs.map((b) => ({
+    params: { slug: briefSlug(b) },
+    props: { brief: b },
+  }));
+}
+
+const { brief } = Astro.props;
+const { data } = brief;
+const { Content } = await brief.render();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<BaseLayout title={data.title}>
+  <article class="mx-auto max-w-3xl">
+    <header class="mb-8">
+      <p class="text-xs uppercase tracking-widest text-ink-400">每日早报</p>
+      <h1 class="mt-1 text-3xl font-semibold text-ink-50">{data.title}</h1>
+      <p class="mt-2 text-sm text-ink-300">{formatDateZh(data.date)}</p>
+      {data.greeting && <p class="mt-4 text-ink-200">{data.greeting}</p>}
+      {data.tags.length > 0 && (
+        <div class="mt-4 flex flex-wrap gap-1.5">
+          {data.tags.map((t) => (
+            <a href={`${base}/category`} class="pill hover:border-accent/40">#{t}</a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    {data.highlights.length > 0 && (
+      <section class="mb-10">
+        <h2 class="mb-3 text-xl font-semibold text-ink-50">⭐ 亮点新闻</h2>
+        <div class="space-y-3">
+          {data.highlights.map((h) => (
+            <HighlightItem
+              title={h.title}
+              summary={h.summary}
+              url={h.url}
+              source={h.source}
+              category={h.category}
+              importance={h.importance}
+            />
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div class="space-y-10">
+      {Object.entries(data.categories).map(([cat, block]) => (
+        <CategorySection title={cat} items={block.items} observation={block.observation} />
+      ))}
+    </div>
+
+    {data.industry_events.length > 0 && (
+      <section class="mt-10">
+        <h2 class="mb-3 text-xl font-semibold text-ink-50">🗓 行业大事</h2>
+        <Timeline events={data.industry_events} />
+      </section>
+    )}
+
+    <div class="prose prose-invert mt-10 max-w-none text-ink-200">
+      <Content />
+    </div>
+
+    <footer class="mt-12 flex items-center justify-between border-t border-ink-800 pt-4 text-sm text-ink-300">
+      <a href={`${base}/`}>← 返回首页</a>
+      <a href={`${base}/archive`}>查看归档 →</a>
+    </footer>
+  </article>
+</BaseLayout>
