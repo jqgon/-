@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-ink-950 text-ink-100;
+    color-scheme: dark;
+  }
+  body {
+    @apply min-h-screen antialiased;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(125, 211, 252, 0.08), transparent 60%),
+      radial-gradient(800px 400px at -10% 10%, rgba(251, 146, 60, 0.06), transparent 60%);
+  }
+  a {
+    @apply text-ink-100 hover:text-accent transition-colors;
+  }
+  ::selection {
+    @apply bg-accent/30 text-ink-50;
+  }
+}
+
+@layer components {
+  .container-narrow {
+    @apply mx-auto max-w-3xl px-4 sm:px-6;
+  }
+  .container-wide {
+    @apply mx-auto max-w-5xl px-4 sm:px-6;
+  }
+  .card {
+    @apply rounded-lg border border-ink-700/60 bg-ink-900/60 backdrop-blur-sm;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-xs text-ink-200;
+  }
+  .pill-accent {
+    @apply inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent;
+  }
+  .divider {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-ink-700 to-transparent;
+  }
+}

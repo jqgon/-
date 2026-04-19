@@ -1,0 +1,50 @@
+---
+interface Props {
+  title: string;
+  summary?: string;
+  url: string;
+  source?: string;
+  category?: string;
+  importance?: number;
+  briefSlug?: string;
+  briefDate?: Date;
+}
+
+const {
+  title,
+  summary = '',
+  url,
+  source = '',
+  category = '',
+  importance = 3,
+  briefSlug = '',
+  briefDate,
+} = Astro.props;
+
+const dots = '★'.repeat(Math.max(1, Math.min(5, importance)));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<article class="card p-4">
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      {category && <span class="pill-accent">{category}</span>}
+      {source && <span class="pill">{source}</span>}
+      <span class="text-amber-400/90" title={`重要度 ${importance}/5`}>{dots}</span>
+    </div>
+    {briefDate && (
+      <a
+        href={`${base}/brief/${briefSlug}`}
+        class="shrink-0 text-xs text-ink-300 hover:text-accent"
+      >
+        {briefDate.toISOString().slice(0, 10)}
+      </a>
+    )}
+  </div>
+  <h3 class="mt-2 text-base font-semibold leading-snug text-ink-50">
+    <a href={url} target="_blank" rel="noopener noreferrer" class="hover:text-accent">
+      {title}
+    </a>
+  </h3>
+  {summary && <p class="mt-1.5 text-sm leading-relaxed text-ink-200">{summary}</p>}
+</article>

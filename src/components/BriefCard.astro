@@ -1,0 +1,36 @@
+---
+import { briefSlug, formatDateZh } from '../lib/briefs';
+import type { Brief } from '../lib/briefs';
+
+interface Props {
+  brief: Brief;
+  compact?: boolean;
+}
+
+const { brief, compact = false } = Astro.props;
+const slug = briefSlug(brief);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = `${base}/brief/${slug}`;
+const cats = Object.keys(brief.data.categories);
+const totalItems = Object.values(brief.data.categories).reduce(
+  (n, b) => n + b.items.length,
+  0,
+);
+---
+
+<a href={href} class="card group block p-5 transition hover:border-accent/40 hover:bg-ink-900">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="text-xs text-ink-300">{formatDateZh(brief.data.date)}</span>
+    <span class="text-xs text-ink-400">{totalItems} 条</span>
+  </div>
+  <h3 class="mt-2 text-lg font-semibold text-ink-50 group-hover:text-accent">
+    {brief.data.title}
+  </h3>
+  {!compact && brief.data.greeting && (
+    <p class="mt-2 line-clamp-2 text-sm text-ink-200">{brief.data.greeting}</p>
+  )}
+  <div class="mt-3 flex flex-wrap gap-1.5">
+    {cats.map((c) => <span class="pill">{c}</span>)}
+    {brief.data.tags.slice(0, 4).map((t) => <span class="pill text-ink-300">#{t}</span>)}
+  </div>
+</a>

@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BriefCard from '../components/BriefCard.astro';
+import HighlightItem from '../components/HighlightItem.astro';
+import CategorySection from '../components/CategorySection.astro';
+import Timeline from '../components/Timeline.astro';
+import {
+  getAllBriefs,
+  withinRange,
+  collectHighlights,
+  collectIndustryEvents,
+  formatDateZh,
+  briefSlug,
+} from '../lib/briefs';
+
+const all = await getAllBriefs();
+const today = all[0];
+const previous = all.slice(1, 7);
+
+const weekBriefs = withinRange(all, 'week');
+const weekHighlights = collectHighlights(weekBriefs).slice(0, 6);
+const recentEvents = collectIndustryEvents(weekBriefs).slice(0, 8);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<BaseLayout title="RSS 每日早报">
+  {today ? (
+    <section class="mb-12">
+      <div class="mb-4 flex items-baseline justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-ink-400">今日早报</p>
+          <h1 class="mt-1 text-2xl font-semibold text-ink-50 sm:text-3xl">
+            {formatDateZh(today.data.date)}
+          </h1>
+          {today.data.greeting && (
+            <p class="mt-2 max-w-2xl text-ink-200">{today.data.greeting}</p>
+          )}
+        </div>
+        <a
+          href={`${base}/brief/${briefSlug(today)}`}
+          class="hidden shrink-0 text-sm text-ink-300 hover:text-accent sm:inline"
+        >
+          查看完整早报 →
+        </a>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        {Object.entries(today.data.categories).map(([cat, block]) => (
+          <CategorySection
+            title={cat}
+            items={block.items.slice(0, 3)}
+            observation={block.observation}
+          />
+        ))}
+      </div>
+    </section>
+  ) : (
+    <section class="card p-8 text-center text-ink-200">
+      <p class="text-lg">还没有早报。先跑一下 <code class="text-accent">daily_brief.py</code>。</p>
+    </section>
+  )}
+
+  {weekHighlights.length > 0 && (
+    <section class="mb-12">
+      <div class="mb-4 flex items-baseline justify-between border-b border-ink-800 pb-2">
+        <h2 class="text-xl font-semibold text-ink-50">本周亮点</h2>
+        <a href={`${base}/highlights/week`} class="text-sm text-ink-300 hover:text-accent">
+          全部 →
+        </a>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2">
+        {weekHighlights.map((h) => (
+          <HighlightItem
+            title={h.title}
+            summary={h.summary}
+            url={h.url}
+            source={h.source}
+            category={h.category}
+            importance={h.importance}
+            briefSlug={h.briefSlug}
+            briefDate={h.briefDate}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {recentEvents.length > 0 && (
+    <section class="mb-12">
+      <div class="mb-4 flex items-baseline justify-between border-b border-ink-800 pb-2">
+        <h2 class="text-xl font-semibold text-ink-50">行业大事</h2>
+        <span class="text-xs text-ink-400">最近 7 天</span>
+      </div>
+      <Timeline events={recentEvents} />
+    </section>
+  )}
+
+  {previous.length > 0 && (
+    <section>
+      <div class="mb-4 flex items-baseline justify-between border-b border-ink-800 pb-2">
+        <h2 class="text-xl font-semibold text-ink-50">最近早报</h2>
+        <a href={`${base}/archive`} class="text-sm text-ink-300 hover:text-accent">归档 →</a>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {previous.map((b) => <BriefCard brief={b} compact />)}
+      </div>
+    </section>
+  )}
+</BaseLayout>

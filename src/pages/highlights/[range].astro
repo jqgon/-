@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HighlightItem from '../../components/HighlightItem.astro';
+import { getAllBriefs, withinRange, collectHighlights } from '../../lib/briefs';
+
+export async function getStaticPaths() {
+  return [
+    { params: { range: 'week' }, props: { range: 'week' as const, label: '本周亮点', days: 7 } },
+    { params: { range: 'month' }, props: { range: 'month' as const, label: '本月亮点', days: 31 } },
+  ];
+}
+
+const { range, label, days } = Astro.props;
+const all = await getAllBriefs();
+const filtered = withinRange(all, range);
+const highlights = collectHighlights(filtered);
+---
+
+<BaseLayout title={label}>
+  <header class="mb-6">
+    <p class="text-xs uppercase tracking-widest text-ink-400">Highlights</p>
+    <h1 class="mt-1 text-2xl font-semibold text-ink-50 sm:text-3xl">{label}</h1>
+    <p class="mt-2 text-sm text-ink-300">最近 {days} 天 · 共 {highlights.length} 条 · 来自 {filtered.length} 期早报</p>
+  </header>
+
+  {highlights.length === 0 ? (
+    <p class="card p-8 text-center text-ink-200">该时段内还没有亮点新闻。</p>
+  ) : (
+    <div class="grid gap-3 md:grid-cols-2">
+      {highlights.map((h) => (
+        <HighlightItem
+          title={h.title}
+          summary={h.summary}
+          url={h.url}
+          source={h.source}
+          category={h.category}
+          importance={h.importance}
+          briefSlug={h.briefSlug}
+          briefDate={h.briefDate}
+        />
+      ))}
+    </div>
+  )}
+</BaseLayout>

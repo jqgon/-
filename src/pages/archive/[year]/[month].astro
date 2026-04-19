@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BriefCard from '../../../components/BriefCard.astro';
+import { getAllBriefs, groupByMonth, collectHighlights } from '../../../lib/briefs';
+import HighlightItem from '../../../components/HighlightItem.astro';
+
+export async function getStaticPaths() {
+  const all = await getAllBriefs();
+  const byMonth = groupByMonth(all);
+  return Array.from(byMonth.entries()).map(([key, briefs]) => {
+    const [year, month] = key.split('-');
+    return {
+      params: { year, month },
+      props: { year, month, briefs },
+    };
+  });
+}
+
+const { year, month, briefs } = Astro.props;
+const highlights = collectHighlights(briefs).slice(0, 6);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<BaseLayout title={`${year}年${month}月归档`}>
+  <header class="mb-6">
+    <p class="text-xs uppercase tracking-widest text-ink-400">Monthly Archive</p>
+    <h1 class="mt-1 text-2xl font-semibold text-ink-50 sm:text-3xl">{year}年{month}月</h1>
+    <p class="mt-2 text-sm text-ink-300">共 {briefs.length} 期早报</p>
+  </header>
+
+  {highlights.length > 0 && (
+    <section class="mb-10">
+      <h2 class="mb-3 text-lg font-semibold text-ink-50">本月亮点</h2>
+      <div class="grid gap-3 md:grid-cols-2">
+        {highlights.map((h) => (
+          <HighlightItem
+            title={h.title}
+            summary={h.summary}
+            url={h.url}
+            source={h.source}
+            category={h.category}
+            importance={h.importance}
+            briefSlug={h.briefSlug}
+            briefDate={h.briefDate}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <h2 class="mb-3 text-lg font-semibold text-ink-50">所有早报</h2>
+  <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+    {briefs.map((b) => <BriefCard brief={b} compact />)}
+  </div>
+
+  <footer class="mt-10 border-t border-ink-800 pt-4 text-sm text-ink-300">
+    <a href={`${base}/archive`}>← 全部归档</a>
+  </footer>
+</BaseLayout>
